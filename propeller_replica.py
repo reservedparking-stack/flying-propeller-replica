@@ -64,7 +64,8 @@ NOTCH_COUNT = 3                 # 3 launcher drive notches, 120 deg apart
 NOTCH_PHASE_DEG = 12.0          # CCW from blade straight leading edge
 NOTCH_WIDTH_NOMINAL = 2.65      # Nominal parallel-sided notch width
 NOTCH_DEPTH = 2.40              # Depth from top of hub (floor at Z = 5.10 mm)
-NOTCH_TOP_CHAMFER = 0.35        # 45 deg upward-facing flared entry bevel at notch mouth
+NOTCH_RELEASE_RAMP_W = 0.55     # +Y (CCW) release wall flare width at Z = 7.50 mm
+NOTCH_RELEASE_RAMP_H = 0.70     # +Y ramp height (Z=6.80..7.50, 38.2 deg from vert)
 
 BLADE_COUNT = 3
 BLADE_PITCH_DEG = 25.0          # Aerodynamic pitch angle above XY plane
@@ -164,10 +165,15 @@ def _make_hub_cutters(fdm_clearance: float) -> tuple[Solid, list[Solid]]:
         revolve(axis=Axis.Z, revolution_arc=360.0)
     bore_cutter = bore_bp.part.solids()[0]
 
-    # 3 parallel-sided radial drive notches with 45 deg flared top entry bevels
+    # 3 asymmetric one-way M1 clutch drive notches:
+    # Plane.YZ axes: x_dir = +Y (CCW / trailing release wall), y_dir = +Z (UP), z_dir = +X (radial).
+    # - Driven (-Y / CW) wall stays dead vertical (90.0 deg) to Z = 7.50 mm to preserve full lock corner.
+    # - Trailing (+Y / CCW) wall keeps 1.70 mm vertical (Z=5.10..6.80) for reverse Desk Fan / Spin Draw,
+    #   then flares outward 0.55 mm over 0.70 mm height (38.2 deg from vert) to cam UP cleanly on release.
     notch_width = NOTCH_WIDTH_NOMINAL + fdm_clearance
     w2 = notch_width / 2.0
-    ch_n = NOTCH_TOP_CHAMFER
+    ramp_w = NOTCH_RELEASE_RAMP_W
+    ramp_h = NOTCH_RELEASE_RAMP_H
     notch_floor_z = HUB_HEIGHT - NOTCH_DEPTH
     z_over = HUB_HEIGHT + 1.5
     cutter_len = r_hub + 2.5
@@ -179,14 +185,12 @@ def _make_hub_cutters(fdm_clearance: float) -> tuple[Solid, list[Solid]]:
             with BuildSketch(Plane.YZ):
                 with BuildLine():
                     Polyline(
-                        (-w2, notch_floor_z),
-                        (w2, notch_floor_z),
-                        (w2, HUB_HEIGHT - ch_n),
-                        (w2 + ch_n, HUB_HEIGHT),
-                        (w2 + ch_n, z_over),
-                        (-w2 - ch_n, z_over),
-                        (-w2 - ch_n, HUB_HEIGHT),
-                        (-w2, HUB_HEIGHT - ch_n),
+                        (-w2, notch_floor_z),               # (-w2, 5.10)  driven lock wall bottom
+                        (w2, notch_floor_z),                # (+w2, 5.10)  release wall bottom
+                        (w2, HUB_HEIGHT - ramp_h),          # (+w2, 6.80)  release ramp start (1.70 mm vert)
+                        (w2 + ramp_w, HUB_HEIGHT),          # (+w2+0.55, 7.50) release ramp mouth (38.2 deg)
+                        (w2 + ramp_w, z_over),              # (+w2+0.55, 9.00)
+                        (-w2, z_over),                      # (-w2, 9.00)  driven lock wall dead vertical to rim!
                         close=True,
                     )
                 make_face()
@@ -309,18 +313,19 @@ def _make_label_mark(symbol: str, cx: float, cy: float, z_top: float, depth: flo
 
 def build_hub_fit_test_coupon() -> Solid:
     """
-    5-minute hub fit-test coupon: 3 identical center hubs spaced 16.0 mm apart
-    on a chamfered baseplate (Z = 0..1.50 mm) with Snap Circuits M1 slip-fit clearances:
-      - Left  (-): 0.10 mm (bore 6.10, notch 2.75) [snug PLA/PETG]
-      - Center(0): 0.20 mm (bore 6.20, notch 2.85) [default rotors]
-      - Right (+): 0.35 mm (bore 6.35, notch 3.00) [loose / ASA shrinkage-compensated]
+    5-minute hub fit-test coupon: 3 identical asymmetric one-way M1 clutch hubs
+    spaced 22.0 mm apart on a chamfered baseplate (58.0 x 16.5 x 1.50 mm) so the
+    neighboring hubs clear the ~28 mm OD M1 motor housing (+2.65 mm radial gap):
+      - Left  (-): 0.10 mm (bore 6.10, notch 2.75, mouth 3.30) [snug PLA/PETG]
+      - Center(0): 0.20 mm (bore 6.20, notch 2.85, mouth 3.40) [default rotors]
+      - Right (+): 0.35 mm (bore 6.35, notch 3.00, mouth 3.55) [loose / ASA]
     """
-    plate_len = 46.0
+    plate_len = 58.0
     plate_wid = 16.5
     plate_h = HUB_FLOOR_THICKNESS  # 1.50 mm matches closed hub bottom cap
     hub_y = 1.6                    # leaves clean front apron for debossed '-', '0', '+'
     label_y = -5.4
-    spacing = 16.0
+    spacing = 22.0                 # 22.0 - 5.35 = 16.65 mm clear radius > ~14 mm M1 housing
 
     with BuildPart() as plate_bp:
         with BuildSketch(Plane.XY):
@@ -376,7 +381,7 @@ def export_all() -> None:
     mesher.add_shape(prop)
     mesher.write(str(prop_3mf))
 
-    print("Building 5-minute hub fit-test coupon (0.10 / 0.20 / 0.35 mm clearances)...")
+    print("Building 5-minute M1 hub fit-test coupon (22 mm spacing, 0.10 / 0.20 / 0.35 mm, asymmetric clutch)...")
     coupon = build_hub_fit_test_coupon()
     coupon_stl = OUT_DIR / "hub_fit_test_coupon.stl"
     coupon_step = OUT_DIR / "hub_fit_test_coupon.step"

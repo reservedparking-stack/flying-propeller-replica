@@ -151,7 +151,11 @@ def audit_overhangs_and_slices(mesh: trimesh.Trimesh) -> dict:
         assert abs(w_meas - 2.85) <= 0.05
         assert abs(off) <= 0.02
 
-    # Flared entry bevel check at Z = 7.45 mm
+    # Asymmetric one-way M1 clutch check at Z = 7.45 mm:
+    # - Driven (-Y) wall must stay dead vertical at -1.425 mm (90.0 deg lock wall)
+    # - Trailing (+Y) wall must flare via 0.55 x 0.70 mm ramp to +1.425 + 0.55*(0.65/0.70) = +1.936 mm
+    exp_y_neg = -1.425
+    exp_y_pos = 1.425 + 0.55 * (0.65 / 0.70)
     p745 = [p[:, :2] for p in slice_plane(mesh, [0, 0, 7.45], [0, 0, 1])]
     assert len(p745) == 3, f"Z=7.45 mm expected 3 lug islands, got {len(p745)}"
     pts745 = np.vstack(p745)
@@ -161,11 +165,17 @@ def audit_overhangs_and_slices(mesh: trimesh.Trimesh) -> dict:
         xr = pts745[:, 0] * math.cos(-ang) - pts745[:, 1] * math.sin(-ang)
         yr = pts745[:, 0] * math.sin(-ang) + pts745[:, 1] * math.cos(-ang)
         rr = np.hypot(xr, yr)
-        on_wall = (rr > 3.55) & (rr < 5.00) & (xr > 2.8) & (np.abs(yr) < 2.2)
+        on_wall = (rr > 3.55) & (rr < 5.00) & (xr > 2.8) & (np.abs(yr) < 2.35)
         y_pos = float(np.median(yr[on_wall & (yr > 0.5)]))
         y_neg = float(np.median(yr[on_wall & (yr < -0.5)]))
         w_flare = y_pos - y_neg
-        print(f"    Notch {k} flare @ Z=7.45 mm: mouth width={w_flare:.3f} mm (exp ~3.45, > 3.30 mm)")
+        off_flare = 0.5 * (y_pos + y_neg)
+        print(
+            f"    Notch {k} clutch @ Z=7.45 mm: y_neg={y_neg:.3f} (lock, exp {exp_y_neg:.3f}) | "
+            f"y_pos={y_pos:+.3f} (ramp, exp {exp_y_pos:+.3f}) | mouth={w_flare:.3f} mm | off={off_flare:+.3f} mm"
+        )
+        assert abs(y_neg - exp_y_neg) <= 0.03, f"Notch {k} lock wall moved: {y_neg:.3f}"
+        assert abs(y_pos - exp_y_pos) <= 0.05, f"Notch {k} release ramp mismatch: {y_pos:.3f}"
         assert w_flare > 3.30
 
     radial_slices = {}
@@ -513,7 +523,7 @@ def build_showcase(
     draw.text((pad, 14), "Vortex-4 Flight Deck  —  M1 Motor-Matched 4-Blade Ducted Rotor", fill="#0c2833", font=f_title)
     draw.text(
         (pad, 52),
-        f"SCFLTKIT 3×AA (4.2 V)  ·  Flared M1 Hub (10.70 / 6.20 / 2.85 mm)  ·  "
+        f"SCFLTKIT 3×AA (4.2 V)  ·  Asymmetric M1 Clutch Hub (90° Lock + 38° Ramp)  ·  "
         f"{m_v4_asa*1e3:.2f} g vs {m_rep_asa*1e3:.2f} g ASA  ·  "
         f"M1 Climb: {gain_asa:+.0f}% ASA  |  {gain_pla:+.0f}% PLA  ·  Max 65° Ovh",
         fill="#41606e",
@@ -522,8 +532,8 @@ def build_showcase(
 
     panels = [
         (pad, header_h + pad, img_a, "A.  Side-by-Side Studio Comparison  —  3B Replica (Green) vs. Vortex-4 Flight Deck (Teal)"),
-        (pad * 2 + pw, header_h + pad, img_b, "B.  Orthographic Top (+Z)  —  4 Tapered Clark-Y Blades & Flared 3-Notch M1 Hub"),
-        (pad, header_h + pad * 2 + ph + cap_h, img_c, "C.  Macro 3/4 Detail  —  Flared M1 Entry Bevels, Blade Roots & 3.50 mm Ducted Tips"),
+        (pad * 2 + pw, header_h + pad, img_b, "B.  Orthographic Top (+Z)  —  4 Tapered Clark-Y Blades & Asymmetric 3-Notch M1 Hub"),
+        (pad, header_h + pad * 2 + ph + cap_h, img_c, "C.  Macro 3/4 Detail  —  Asymmetric M1 Clutch Hub, Blade Roots & 3.50 mm Ducted Tips"),
         (pad * 2 + pw, header_h + pad * 2 + ph + cap_h, img_d, "D.  Direct STL Clark-Y Airfoil Audit & Coupled Snap Circuits M1 Climb Curves"),
     ]
     for x, y, im, cap in panels:

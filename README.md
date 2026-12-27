@@ -4,15 +4,18 @@ Parametric `build123d` CAD sources, watertight 3D-printable exports (`.3mf`, `.s
 
 > **Note:** `SCFLTKIT` also includes a separate 4-blade green fan (`6SCM4B`) for the ball-levitation project; these rotors replace the flying saucer disc (`6SCM1FG`).
 
-Two complete, launcher-compatible rotor designs share a **flared Snap Circuits `M1` clutch-release hub** (`10.70 mm` OD / `6.20 mm` bore ID / `3 × 2.85 × 2.40 mm` parallel drive notches at `12°, 132°, 252°` with **`0.35 mm × 45°` top entry bevels** for zero-bind switch-off launch release), alongside an updated **5-minute `M1` fit-test coupon**:
+Two complete, launcher-compatible rotor designs share an **asymmetric one-way Snap Circuits `M1` clutch-release hub** (`10.70 mm` OD / `6.20 mm` bore ID / `3 × 2.85 × 2.40 mm` notches at `12°, 132°, 252°` with a **`90.0°` sharp vertical driven lock wall** and a **`0.55 × 0.70 mm` (`38.2°`) release & drop-on ramp** on the trailing wall), alongside a **`22.0 mm` `M1`-clearing fit-test coupon**:
 
 1. **Vortex-4 Flight Deck** — 4-blade **Clark-Y wedge-camber** ducted rotor tuned specifically for the torque-limited `M1` brushed DC motor (`5.42 MB` STL, `2.30 g` ASA / `2.66 g` PLA, **`+36%` ASA / `+42%` PLA** higher climb on `3×AA` vs. the original 3-blade replica).
-2. **Original 3-Blade Replica** — Exact ruler-calibrated replica reconstructed from 6 Alvin R590-12 reference photos (`25.0°` flat blades, matching handedness, flat `Z = 0` top disc for Spin Draw / Hypnotic Pattern cutouts), upgraded with the flared `M1` clutch-release hub.
-3. **5-Minute `M1` Hub Fit-Test Coupon** — Three test hubs on one plate (`−` `0.10 mm` / `0` `0.20 mm` / `+` `0.35 mm` slip-fit clearance) to dial in smooth gravity drop-on & effortless launch release for your printer and filament.
+2. **Original 3-Blade Replica** — Exact ruler-calibrated replica reconstructed from 6 Alvin R590-12 reference photos (`25.0°` flat blades, matching handedness, flat `Z = 0` top disc for Spin Draw / Hypnotic Pattern cutouts), upgraded with the asymmetric `M1` clutch-release hub.
+3. **5-Minute `M1` Hub Fit-Test Coupon** — Three test hubs on a widened `58.0 × 16.5 mm` plate (`22.0 mm` pitch clears the `Ø28 mm` `M1` housing by `+2.65 mm`; `−` `0.10 mm` / `0` `0.20 mm` / `+` `0.35 mm` slip-fit clearance).
 
 ---
 
 ## Visual Verification
+
+### Snap Circuits `M1` Hub & Asymmetric One-Way Clutch Audit
+![Studio 3/4 coupon macro, notch close-up, direct STL axial cross-section, Photo 3 wear forensics, and Ø28 mm M1 housing clearance](hub_clutch_audit.png)
 
 ### Vortex-4 Flight Deck — Studio Comparison, Airfoil Audit & `M1` Climb Curves
 ![Vortex-4 Flight Deck studio Z-buffered VTK renders, STL Clark-Y airfoil audit, and coupled Snap Circuits M1 climb comparison](vortex4_flightdeck_showcase.png)
@@ -42,7 +45,7 @@ Our initial ripcord-assumption redesign (`Vortex-6 EDF`, 6 blades at `46°→30�
 | **Shroud / Duct** | `2.20 × 2.30 mm` (open tips) | **`3.50 × 1.20 mm`** (tips enclosed, `3 × 0.40 mm` walls) |
 | **Blade Geometry** | 3 flat `25.0°` blades (`120°`) | **4 straight-radial (`90°`) Clark-Y wedge**, `35°→25°` ramp (`29.2°→20.9°` aero pitch) |
 | **Airfoil Profile** | `0.95 mm` flat plate | Straight underside + flat pressure topside (`+3.3–3.8%` eff. camber) |
-| **Volume** | `2.345 cm³` | **`2.147 cm³`** (`−8.4%`) |
+| **Volume** | `2.344 cm³` | **`2.147 cm³`** (`−8.4%`) |
 | **Solid Mass (`ASA` / `PLA` / `PETG` / `PP`)** | `2.51` / `2.91` / `2.98` / `2.11 g` | **`2.30` / `2.66` / `2.73` / `1.93 g`** |
 | **Exact `I_zz` (`ASA` / `PLA`)** | `2.269 / 2.629 × 10⁻⁶ kg·m²` | **`2.141 / 2.481 × 10⁻⁶ kg·m²`** |
 | **Flight Deck `3×AA` (`4.2 V, 5.8 Ω`) — ASA** | `5,661 RPM` · `1.75 m` · `2.14 s` · `T₀/W = 2.44×` | **`5,523 RPM` · `2.38 m` · `2.33 s` · `T₀/W = 2.62×` (`+36.1%`)** |
@@ -50,8 +53,8 @@ Our initial ripcord-assumption redesign (`Vortex-6 EDF`, 6 blades at `46°→30�
 | **Weak / `2×AA` (`3.0 V, 5.8 Ω`) — ASA** | `4,327 RPM` · `0.20 m` · `0.96 s` · `T₀/W = 1.42×` | **`4,231 RPM` · `0.34 m` · `1.12 s` · `T₀/W = 1.54×` (`+65.3%`)** |
 | **Fresh Strong `M1` (`4.2 V, 3.5 Ω`) — ASA** | `6,828 RPM` · `3.15 m` · `2.76 s` · `T₀/W = 3.55×` | **`6,663 RPM` · `3.91 m` · `2.90 s` · `T₀/W = 3.81×` (`+24.2%`)** |
 | **Blade Overhang (Direct STL Audit)** | `65.0°` | **`p50 = 63.0°`, `p99 = 65.8°`** (`0.40% > 66.5°`) |
-| **`M1` Clutch Hub (`Z = 6.30 / 7.45 mm`)** | `10.70 / 6.199 / 2.850 mm` (mouth `3.450 mm`) | `10.70 / 6.199 / 2.850 mm` (mouth `3.450 mm`) |
-| **STL File Size / Faces** | `8.17 MB` · `171,374` faces | **`5.42 MB` · `113,706` faces** |
+| **`M1` Clutch Hub (`Z = 6.30 / 7.45 mm`)** | `10.70 / 6.199 / 2.850 mm` (`90°` lock `−1.425` · ramp `+1.936` · mouth `3.400 mm`) | `10.70 / 6.198 / 2.850 mm` (`90°` lock `−1.425` · ramp `+1.936` · mouth `3.400 mm`) |
+| **STL File Size / Faces** | `8.17 MB` · `171,314` faces | **`5.42 MB` · `113,652` faces** |
 | **Containment Above Shroud** | Blade tips rise to `Z ≈ 4.9 mm` | **100% enclosed** (`max Z ≤ 3.42 mm < 3.50 mm`) |
 
 *Physics model includes coupled brushed DC motor torque curve, induced velocity, Prandtl tip-loss factor, shroud skin drag, and Hoerner low-Re thickness (`t/c`) profile drag penalty.*
@@ -60,12 +63,12 @@ Our initial ripcord-assumption redesign (`Vortex-6 EDF`, 6 blades at `46°→30�
 
 ## Quick Start & 5-Minute `M1` Clutch-Release Calibration
 
-The `6SCM1FG` fan sits **loosely (gravity-seated, zero press-fit)** on the black 3-prong `M1` motor top. Motor torque locks it during spin-up; cutting power lets the fan coast ahead in the notch clearance gap and lift off.
+The `6SCM1FG` fan has **straight vertical (`~90°`) notch walls**; the dovetail/tapered lip lives on the black 3-prong **`6SCM1T` motor top**. Our asymmetric notch keeps the **`−Y` driven lock wall dead vertical (`90.0°`) all the way to the rim** so the motor-top dovetail hooks cleanly during launch spin-up, while placing a **`0.55 × 0.70 mm` (`38.2°`) release & drop-on ramp** on the `+Y` trailing wall (`1.70 mm` straight drive face remains underneath for reverse Desk Fan / Spin Draw mode).
 
-1. **Print [`hub_fit_test_coupon.stl`](hub_fit_test_coupon.stl)** (`46.0 × 16.5 × 7.5 mm`, ~2.19 g ASA / ~2.54 g PLA). Test your `M1` motor top on all three debossed flared hubs:
-   - **`−` (Left, `0.10 mm` clearance):** Bore `6.10 mm`, Notch `2.75 mm` (snug PLA/PETG)
-   - **`0` (Center, `0.20 mm` clearance):** Bore `6.20 mm`, Notch `2.85 mm` *(default in exported `.3mf` / `.stl` / `.step`)*
-   - **`+` (Right, `0.35 mm` clearance):** Bore `6.35 mm`, Notch `3.00 mm` (loose / ASA shrinkage-compensated)
+1. **Print [`hub_fit_test_coupon.stl`](hub_fit_test_coupon.stl)** (`58.0 × 16.5 × 7.5 mm`, `22.0 mm` spacing clearing the `Ø28 mm` `M1` housing by `+2.65 mm`, ~2.51 g ASA / ~2.90 g PLA). Test your `M1` motor top on all three debossed hubs:
+   - **`−` (Left, `0.10 mm` clearance):** Bore `6.10 mm`, Notch `2.75 mm`, Mouth `3.30 mm` (snug PLA/PETG)
+   - **`0` (Center, `0.20 mm` clearance):** Bore `6.20 mm`, Notch `2.85 mm`, Mouth `3.40 mm` *(default in exported `.3mf` / `.stl` / `.step`)*
+   - **`+` (Right, `0.35 mm` clearance):** Bore `6.35 mm`, Notch `3.00 mm`, Mouth `3.55 mm` (loose / ASA shrinkage-compensated)
 2. **Slice your chosen rotor** (`.3mf` recommended):
    - Vortex-4 Flight Deck: [`flying_propeller_vortex4_flightdeck.3mf`](flying_propeller_vortex4_flightdeck.3mf) / [`.stl`](flying_propeller_vortex4_flightdeck.stl) / [`.step`](flying_propeller_vortex4_flightdeck.step)
    - Original 3B Replica: [`flying_propeller_replica.3mf`](flying_propeller_replica.3mf) / [`.stl`](flying_propeller_replica.stl) / [`.step`](flying_propeller_replica.step)
@@ -75,7 +78,7 @@ The `6SCM1FG` fan sits **loosely (gravity-seated, zero press-fit)** on the black
 
 ## Recommended FDM Slicer Settings
 
-- **Orientation:** Closed hub cap & outer shroud/ring flat on build plate (`Z = 0`, flared notched hub facing UP). **Zero brim required.**
+- **Orientation:** Closed hub cap & outer shroud/ring flat on build plate (`Z = 0`, notched clutch hub facing UP). **Zero brim required.**
 - **Nozzle / Line Width / Layers:** `0.4 mm` nozzle, **`0.40 mm` wall line width** (prints the `1.20 mm` Vortex-4 shroud as 3 exact solid concentric perimeters), **`0.12 mm` layer height** (best overhang adhesion on the `25°` ramp and smooth Clark-Y pressure faces).
 - **Walls / Infill:** `3 walls` + `100% infill` (rectilinear or concentric). Place Z-seam on `"Rear / Sharpest Corner"`, away from the 3 notch walls and bore.
 - **Supports:** Zero supports needed on `Vortex-4 Flight Deck` at `0.12 mm` with good cooling; on the original 3-blade replica at `0.16 mm`, light build-plate-only tree supports can help the outer trailing tips.
@@ -91,10 +94,10 @@ The `6SCM1FG` fan sits **loosely (gravity-seated, zero press-fit)** on the black
 ## Repository Contents
 
 - `flying_propeller_vortex4_flightdeck.{3mf,stl,step}` — Vortex-4 Flight Deck exports & STEP CAD
-- `flying_propeller_replica.{3mf,stl,step}` — Original 80 mm 3-blade replica exports & STEP CAD (upgraded flared `M1` hub)
-- `hub_fit_test_coupon.{stl,step}` — 5-minute `M1` slip-fit coupon (`− 0.10` / `0 0.20` / `+ 0.35 mm`)
-- `propeller_replica.py` — Parametric `build123d` generator (replica + shared flared `M1` hub + coupon)
+- `flying_propeller_replica.{3mf,stl,step}` — Original 80 mm 3-blade replica exports & STEP CAD (asymmetric `M1` clutch hub)
+- `hub_fit_test_coupon.{stl,step}` — 5-minute `22 mm` `M1`-clearing slip-fit coupon (`− 0.10` / `0 0.20` / `+ 0.35 mm`)
+- `propeller_replica.py` — Parametric `build123d` generator (replica + shared asymmetric `M1` clutch hub + coupon)
 - `propeller_vortex4_flightdeck.py` — Parametric `build123d` generator (Vortex-4 Flight Deck)
-- `verify_and_render.py` — Mesh/slice/flare audit & photo-vs-CAD overlay generator (replica + coupon)
-- `verify_vortex4_flightdeck.py` — Mesh/overhang/flare audit, coupled `M1` BEMT simulator & PyVista studio renderer
-- `vortex4_flightdeck_showcase.png`, `photo_vs_cad_overlay.png`, `cad_engineering_views.png` — Visual verification sheets
+- `verify_and_render.py` — Mesh/slice/asymmetric-clutch audit, photo overlay & PyVista studio `hub_clutch_audit.png` renderer
+- `verify_vortex4_flightdeck.py` — Mesh/overhang/clutch audit, coupled `M1` BEMT simulator & PyVista studio renderer
+- `hub_clutch_audit.png`, `vortex4_flightdeck_showcase.png`, `photo_vs_cad_overlay.png`, `cad_engineering_views.png` — Visual verification sheets
