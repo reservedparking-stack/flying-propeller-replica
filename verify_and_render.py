@@ -46,7 +46,7 @@ def verify_mesh(path: Path, name: str) -> trimesh.Trimesh:
     print(f"  Volume: {vol_cm3:.3f} cm^3")
     print(
         f"  Est. mass (100% solid): "
-        f"PLA={vol_cm3*1.24:.2f} g | PETG={vol_cm3*1.27:.2f} g | PP={vol_cm3*0.90:.2f} g"
+        f"ASA={vol_cm3*1.07:.2f} g | PLA={vol_cm3*1.24:.2f} g | PETG={vol_cm3*1.27:.2f} g | PP={vol_cm3*0.90:.2f} g"
     )
 
     assert mesh.is_watertight, f"{name} is NOT watertight!"
@@ -124,7 +124,30 @@ def audit_slices(mesh: trimesh.Trimesh) -> dict:
                 f"(center offset={y_center:+.3f} mm, walls y=[{y_neg:.3f}, {y_pos:.3f}], "
                 f"pts={int(mask_neg.sum())}/{int(mask_pos.sum())})"
             )
-            assert abs(w_meas - 2.80) <= 0.05, f"Notch {k} width {w_meas:.3f} != 2.80 ± 0.05 mm!"
+            assert abs(w_meas - 2.85) <= 0.05, f"Notch {k} width {w_meas:.3f} != 2.85 ± 0.05 mm!"
+
+    # 3b. Z = 7.45 mm: flared notch mouth check (0.35 mm x 45 deg top entry bevel)
+    polys_745 = slice_xy(mesh, 7.45)
+    assert len(polys_745) == 3, f"Z=7.45 mm expected 3 lug islands, got {len(polys_745)}"
+    pts_745 = np.vstack(polys_745)
+    for k in range(3):
+        ang = math.radians(k * 120.0 + 12.0)
+        ca, sa = math.cos(-ang), math.sin(-ang)
+        xr = pts_745[:, 0] * ca - pts_745[:, 1] * sa
+        yr = pts_745[:, 0] * sa + pts_745[:, 1] * ca
+        rr = np.hypot(xr, yr)
+        # Exclude bore rim chamfer (r_bore_top = 3.10 + 0.25 = 3.35) and outer rim chamfer (5.35 - 0.25 = 5.10)
+        on_wall = (rr > 3.55) & (rr < 5.00) & (xr > 2.8) & (np.abs(yr) < 2.2)
+        mask_pos = on_wall & (yr > 0.5)
+        mask_neg = on_wall & (yr < -0.5)
+        y_pos = float(np.median(yr[mask_pos])) if np.any(mask_pos) else float("nan")
+        y_neg = float(np.median(yr[mask_neg])) if np.any(mask_neg) else float("nan")
+        w_flare = y_pos - y_neg
+        print(
+            f"    Notch {k} flare @ Z=7.45 mm: mouth width={w_flare:.3f} mm "
+            f"(exp ~3.45 mm, must be > 3.30 mm, pts={int(mask_neg.sum())}/{int(mask_pos.sum())})"
+        )
+        assert w_flare > 3.30, f"Notch {k} flared mouth width {w_flare:.3f} <= 3.30 mm!"
 
     # 4. Z = 4.60 mm: blade trailing tips rising above 2.2 mm ring
     polys_46 = slice_xy(mesh, 4.60)
@@ -140,7 +163,7 @@ def audit_slices(mesh: trimesh.Trimesh) -> dict:
     else:
         print("  Z=4.60 mm: NO blade tip geometry found!")
 
-    assert abs(bore_id_meas - 6.15) <= 0.05, f"Bore ID {bore_id_meas:.3f} != 6.15 ± 0.05 mm!"
+    assert abs(bore_id_meas - 6.20) <= 0.05, f"Bore ID {bore_id_meas:.3f} != 6.20 ± 0.05 mm!"
     assert abs(hub_od_meas - 10.70) <= 0.05, f"Hub OD {hub_od_meas:.3f} != 10.70 ± 0.05 mm!"
 
     return {
@@ -152,14 +175,14 @@ def audit_slices(mesh: trimesh.Trimesh) -> dict:
 
 
 def audit_coupon_slices(coupon: trimesh.Trimesh) -> None:
-    """Verify the 3 hubs on the fit-test coupon match 0.00 / 0.15 / 0.30 mm clearances."""
+    """Verify the 3 hubs on the fit-test coupon match 0.10 / 0.20 / 0.35 mm clearances."""
     print("\n=== Hub Fit-Test Coupon Slice Audit (Z = 6.30 mm) ===")
     polys = slice_xy(coupon, 6.30)
     pts = np.vstack(polys)
     for label, x_off, exp_id, exp_w in [
-        ("- (0.00)", -16.0, 6.00, 2.65),
-        ("0 (0.15)",   0.0, 6.15, 2.80),
-        ("+ (0.30)", +16.0, 6.30, 2.95),
+        ("- (0.10)", -16.0, 6.10, 2.75),
+        ("0 (0.20)",   0.0, 6.20, 2.85),
+        ("+ (0.35)", +16.0, 6.35, 3.00),
     ]:
         dx = pts[:, 0] - x_off
         dy = pts[:, 1] - 1.6
@@ -280,7 +303,7 @@ def render_engineering_views(prop: trimesh.Trimesh, coupon: trimesh.Trimesh, aud
         ax4.set_box_aspect([1, 1, 0.52])
     except Exception:
         pass
-    ax4.set_title("Zoomed Hub & 3-Notch Interface\nOD=10.7 | ID=6.15 | Notch=2.80×2.40 mm")
+    ax4.set_title("Zoomed Hub & 3-Notch M1 Interface\nOD=10.7 | ID=6.20 | Notch=2.85×2.40 mm (0.35 flared)")
     ax4.set_xlabel("X")
     ax4.set_ylabel("Y")
     ax4.set_zlabel("Z")
@@ -290,7 +313,7 @@ def render_engineering_views(prop: trimesh.Trimesh, coupon: trimesh.Trimesh, aud
     for p in audit["polys_63"]:
         ax5.fill(p[:, 0], p[:, 1], facecolor="#a3d177", edgecolor="#1e4410", linewidth=1.2)
     th = np.linspace(0, 2 * np.pi, 180)
-    ax5.plot(3.075 * np.cos(th), 3.075 * np.sin(th), "r--", lw=0.8, label="Bore ID 6.15")
+    ax5.plot(3.10 * np.cos(th), 3.10 * np.sin(th), "r--", lw=0.8, label="Bore ID 6.20")
     ax5.plot(5.35 * np.cos(th), 5.35 * np.sin(th), "b:", lw=0.9, label="Hub OD 10.70")
     for ang_deg, w_meas, _ in audit["notch_info"]:
         ar = math.radians(ang_deg)
@@ -325,10 +348,10 @@ def render_engineering_views(prop: trimesh.Trimesh, coupon: trimesh.Trimesh, aud
         ax6.set_box_aspect([1, 1, 0.35])
     except Exception:
         pass
-    ax6.text(-16, -9.8, 1.8, "− (0.00)", ha="center", fontsize=8, fontweight="bold")
-    ax6.text(0, -9.8, 1.8, "0 (0.15)", ha="center", fontsize=8, fontweight="bold")
-    ax6.text(16, -9.8, 1.8, "+ (0.30)", ha="center", fontsize=8, fontweight="bold")
-    ax6.set_title("5-Min Hub Fit-Test Coupon\nClearances: − (0.00) | 0 (0.15) | + (0.30 mm)")
+    ax6.text(-16, -9.8, 1.8, "− (0.10)", ha="center", fontsize=8, fontweight="bold")
+    ax6.text(0, -9.8, 1.8, "0 (0.20)", ha="center", fontsize=8, fontweight="bold")
+    ax6.text(16, -9.8, 1.8, "+ (0.35)", ha="center", fontsize=8, fontweight="bold")
+    ax6.set_title("5-Min M1 Hub Fit-Test Coupon\nClearances: − (0.10) | 0 (0.20) | + (0.35 mm)")
     ax6.set_xlabel("X")
     ax6.set_ylabel("Y")
     ax6.set_zlabel("Z")

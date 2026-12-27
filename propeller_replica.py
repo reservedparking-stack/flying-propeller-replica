@@ -58,12 +58,13 @@ HUB_FLOOR_THICKNESS = 1.50      # Closed solid bottom cap (bore depth = 6.00 mm)
 HUB_BOTTOM_CHAMFER = 0.40       # 45 deg outer bottom chamfer (elephant-foot guard)
 HUB_TOP_CHAMFER = 0.25          # 45 deg lead-in chamfer on top outer & bore rims
 
-FDM_CLEARANCE = 0.15            # Default FDM internal compensation (+0.15 mm)
+FDM_CLEARANCE = 0.20            # Default Snap Circuits M1 slip-fit (+0.20 mm)
 HUB_BORE_NOMINAL = 6.00         # Nominal optical inner bore diameter
 NOTCH_COUNT = 3                 # 3 launcher drive notches, 120 deg apart
 NOTCH_PHASE_DEG = 12.0          # CCW from blade straight leading edge
 NOTCH_WIDTH_NOMINAL = 2.65      # Nominal parallel-sided notch width
 NOTCH_DEPTH = 2.40              # Depth from top of hub (floor at Z = 5.10 mm)
+NOTCH_TOP_CHAMFER = 0.35        # 45 deg upward-facing flared entry bevel at notch mouth
 
 BLADE_COUNT = 3
 BLADE_PITCH_DEG = 25.0          # Aerodynamic pitch angle above XY plane
@@ -163,19 +164,34 @@ def _make_hub_cutters(fdm_clearance: float) -> tuple[Solid, list[Solid]]:
         revolve(axis=Axis.Z, revolution_arc=360.0)
     bore_cutter = bore_bp.part.solids()[0]
 
-    # 3 parallel-sided radial drive notches cutting from r = 0 past r = R_hub_outer
+    # 3 parallel-sided radial drive notches with 45 deg flared top entry bevels
     notch_width = NOTCH_WIDTH_NOMINAL + fdm_clearance
+    w2 = notch_width / 2.0
+    ch_n = NOTCH_TOP_CHAMFER
     notch_floor_z = HUB_HEIGHT - NOTCH_DEPTH
+    z_over = HUB_HEIGHT + 1.5
     cutter_len = r_hub + 2.5
-    cutter_h = (HUB_HEIGHT + 1.5) - notch_floor_z
 
     notch_cutters: list[Solid] = []
     for k in range(NOTCH_COUNT):
         angle_deg = k * (360.0 / NOTCH_COUNT) + NOTCH_PHASE_DEG
         with BuildPart() as n_bp:
-            with Locations((cutter_len / 2.0, 0.0, notch_floor_z + cutter_h / 2.0)):
-                Box(cutter_len, notch_width, cutter_h)
-        notch_cutters.append(n_bp.part.solids()[0].rotate(Axis.Z, angle_deg))
+            with BuildSketch(Plane.YZ):
+                with BuildLine():
+                    Polyline(
+                        (-w2, notch_floor_z),
+                        (w2, notch_floor_z),
+                        (w2, HUB_HEIGHT - ch_n),
+                        (w2 + ch_n, HUB_HEIGHT),
+                        (w2 + ch_n, z_over),
+                        (-w2 - ch_n, z_over),
+                        (-w2 - ch_n, HUB_HEIGHT),
+                        (-w2, HUB_HEIGHT - ch_n),
+                        close=True,
+                    )
+                make_face()
+            extrude(amount=cutter_len)
+        notch_cutters.append(_as_solid(n_bp.part).rotate(Axis.Z, angle_deg))
 
     return bore_cutter, notch_cutters
 
@@ -294,10 +310,10 @@ def _make_label_mark(symbol: str, cx: float, cy: float, z_top: float, depth: flo
 def build_hub_fit_test_coupon() -> Solid:
     """
     5-minute hub fit-test coupon: 3 identical center hubs spaced 16.0 mm apart
-    on a chamfered baseplate (Z = 0..1.50 mm) with clearances:
-      - Left  (-): 0.00 mm (bore 6.00, notch 2.65)
-      - Center(0): 0.15 mm (bore 6.15, notch 2.80) [default replica]
-      - Right (+): 0.30 mm (bore 6.30, notch 2.95)
+    on a chamfered baseplate (Z = 0..1.50 mm) with Snap Circuits M1 slip-fit clearances:
+      - Left  (-): 0.10 mm (bore 6.10, notch 2.75) [snug PLA/PETG]
+      - Center(0): 0.20 mm (bore 6.20, notch 2.85) [default rotors]
+      - Right (+): 0.35 mm (bore 6.35, notch 3.00) [loose / ASA shrinkage-compensated]
     """
     plate_len = 46.0
     plate_wid = 16.5
@@ -322,9 +338,9 @@ def build_hub_fit_test_coupon() -> Solid:
     body = _as_solid(plate_bp.part)
 
     configs = [
-        (-spacing, 0.00, "-"),
-        (0.0,      0.15, "0"),
-        (+spacing, 0.30, "+"),
+        (-spacing, 0.10, "-"),
+        (0.0,      0.20, "0"),
+        (+spacing, 0.35, "+"),
     ]
 
     # Fuse all 3 hub bodies first, then cut bores, notches, and labels
@@ -360,7 +376,7 @@ def export_all() -> None:
     mesher.add_shape(prop)
     mesher.write(str(prop_3mf))
 
-    print("Building 5-minute hub fit-test coupon (0.00 / 0.15 / 0.30 mm clearances)...")
+    print("Building 5-minute hub fit-test coupon (0.10 / 0.20 / 0.35 mm clearances)...")
     coupon = build_hub_fit_test_coupon()
     coupon_stl = OUT_DIR / "hub_fit_test_coupon.stl"
     coupon_step = OUT_DIR / "hub_fit_test_coupon.step"
