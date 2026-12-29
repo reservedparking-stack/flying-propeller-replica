@@ -6,6 +6,7 @@ overlay verification for the exported flying propeller replica STL files.
 from __future__ import annotations
 
 import math
+import os
 import shutil
 from pathlib import Path
 
@@ -20,11 +21,9 @@ import pyvista as pv
 import trimesh
 
 WORK_DIR = Path(__file__).resolve().parent
-ARTIFACT_DIR = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/"
-    "jetski_remote_agents_3p_devbox/b601f24a-392f-473a-92d1-8151fb1fb177"
-)
-PHOTO_DIR = Path("/home/antigravity/upload/1e1c30dd-cfe4-4661-a599-211f9555323a")
+_artifact_env = os.environ.get("ARTIFACT_DIR", "").strip()
+ARTIFACT_DIR: Path | None = Path(_artifact_env) if _artifact_env else None
+PHOTO_DIR = Path(os.environ.get("PHOTO_DIR", str(WORK_DIR / "photos")))
 
 PROP_STL = WORK_DIR / "flying_propeller_replica.stl"
 COUPON_STL = WORK_DIR / "hub_fit_test_coupon.stl"
@@ -429,9 +428,7 @@ def project_3d(pts: np.ndarray, cx: float, cy: float, scale: float, elev_deg: fl
     return np.column_stack([sx, sy])
 
 
-def render_photo_overlays(prop: trimesh.Trimesh) -> Path:
-    feature_segs = extract_feature_edges(prop, angle_deg=14.0)
-
+def render_photo_overlays(prop: trimesh.Trimesh) -> Path | None:
     # Tuple: (title, fname, crop_box, ring_cx, ring_cy, ring_scale, elev, rot, hub_cx, hub_cy, hub_scale)
     views = [
         (
@@ -463,6 +460,12 @@ def render_photo_overlays(prop: trimesh.Trimesh) -> Path:
             555.0, 342.5, 5.95,
         ),
     ]
+
+    if not PHOTO_DIR.is_dir() or not all((PHOTO_DIR / v[1]).is_file() for v in views):
+        print(f"Skipping photo overlay render (reference photos not found in {PHOTO_DIR}); set PHOTO_DIR to enable.")
+        return None
+
+    feature_segs = extract_feature_edges(prop, angle_deg=14.0)
 
     fig, axes = plt.subplots(2, 2, figsize=(15, 11.5), dpi=150, facecolor="#141414")
     fig.suptitle(
@@ -783,12 +786,13 @@ def main() -> None:
     ov_png = render_photo_overlays(prop)
     hub_png = render_hub_clutch_audit(prop)
 
-    # Copy renders into artifact directory for visual presentation
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    for src in (eng_png, ov_png, hub_png):
-        dst = ARTIFACT_DIR / src.name
-        shutil.copy2(src, dst)
-        print(f"Copied {src.name} -> {dst}")
+    if ARTIFACT_DIR is not None:
+        ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+        for src in (eng_png, ov_png, hub_png):
+            if src is not None:
+                dst = ARTIFACT_DIR / src.name
+                shutil.copy2(src, dst)
+                print(f"Copied {src.name} -> {dst}")
 
 
 if __name__ == "__main__":

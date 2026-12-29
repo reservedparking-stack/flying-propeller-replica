@@ -8,6 +8,7 @@ for Vortex-4 Flight Deck vs Original 3-Blade Replica.
 from __future__ import annotations
 
 import math
+import os
 import shutil
 from pathlib import Path
 
@@ -30,10 +31,8 @@ from propeller_vortex4_flightdeck import (
 )
 
 WORK_DIR = Path(__file__).resolve().parent
-ARTIFACT_DIR = Path(
-    "/home/antigravity/.gemini/jetski/brain/v1/default/"
-    "jetski_remote_agents_3p_devbox/b601f24a-392f-473a-92d1-8151fb1fb177"
-)
+_artifact_env = os.environ.get("ARTIFACT_DIR", "").strip()
+ARTIFACT_DIR: Path | None = Path(_artifact_env) if _artifact_env else None
 
 REPLICA_STL = WORK_DIR / "flying_propeller_replica.stl"
 VORTEX4_STL = WORK_DIR / "flying_propeller_vortex4_flightdeck.stl"
@@ -634,9 +633,10 @@ def main() -> None:
         sims,
     )
 
-    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(out, ARTIFACT_DIR / out.name)
-    print(f"Copied {out.name} -> {ARTIFACT_DIR / out.name}")
+    if ARTIFACT_DIR is not None:
+        ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out, ARTIFACT_DIR / out.name)
+        print(f"Copied {out.name} -> {ARTIFACT_DIR / out.name}")
 
 
 if __name__ == "__main__":

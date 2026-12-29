@@ -74,6 +74,8 @@ Real-world flight tests confirmed **Vortex-4 out-climbed the original**, but it 
 
 ## Quick Start & 5-Minute `M1` Clutch-Release Calibration
 
+> **Ready-to-print downloads:** grab the packaged `.3mf`, `.stl`, and `.step` files directly from [GitHub Releases](https://github.com/reservedparking-stack/flying-propeller-replica/releases), or clone this repository.
+
 The `6SCM1FG` hub pocket now uses a **`20.0°` inward helical-dovetail lock undercut** on the `−Y` (CW) driven wall (widening the floor by `+0.874 mm` across the `2.40 mm` depth) while retaining the **`0.55 × 0.70 mm` (`38.2°`) release & drop-on ramp** on the `+Y` trailing wall (`1.70 mm` straight drive face remains underneath for reverse Desk Fan / Spin Draw mode).
 
 1. **Print [`hub_fit_test_coupon.stl`](hub_fit_test_coupon.stl)** (`58.0 × 16.5 × 7.5 mm`, `22.0 mm` spacing clearing the `Ø28 mm` `M1` housing by `+2.65 mm`, `2.48 g` ASA / `2.88 g` PLA, `14,254` faces). Test your `M1` motor top on all three debossed hubs:
@@ -110,6 +112,15 @@ The `6SCM1FG` hub pocket now uses a **`20.0°` inward helical-dovetail lock unde
 - `hub_fit_test_coupon.{stl,step}` — 5-minute `22 mm` `M1`-clearing slip-fit coupon (`− 0.10` / `0 0.20` / `+ 0.35 mm`)
 - `propeller_replica.py` — Parametric `build123d` generator (replica + shared `20°` lock `M1` clutch hub + coupon)
 - `propeller_vortex4_flightdeck.py` — Parametric `build123d` generator (Vortex-4 Flight Deck)
-- `verify_and_render.py` — Mesh/slice/`20°`-lock audit, photo overlay & PyVista studio `hub_clutch_audit.png` renderer
+- `verify_and_render.py` — Mesh/slice/`20°`-lock audit, optional photo overlay (`PHOTO_DIR`) & PyVista studio `hub_clutch_audit.png` renderer
 - `verify_vortex4_flightdeck.py` — Mesh/overhang/`20°`-lock audit, coupled `M1` BEMT simulator & PyVista studio renderer
 - `hub_clutch_audit.png`, `vortex4_flightdeck_showcase.png`, `photo_vs_cad_overlay.png`, `cad_engineering_views.png` — Visual verification sheets
+- [`LICENSE`](LICENSE) — Creative Commons Attribution-ShareAlike 4.0 International (`CC BY-SA 4.0`)
+
+---
+
+## License
+
+The parametric CAD scripts, 3D-printable model exports (`.3mf`, `.stl`, `.step`), verification scripts, renders, and documentation in this repository are licensed under the **Creative Commons Attribution-ShareAlike 4.0 International License (`CC BY-SA 4.0`)** — see [`LICENSE`](LICENSE) for full terms.
+
+*Disclaimer: This is an independent community design. Snap Circuits® and Flight Deck are trademarks of Elenco Electronics, LLC, and this project is not affiliated with or endorsed by Elenco Electronics, LLC.*
