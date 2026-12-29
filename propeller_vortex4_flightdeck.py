@@ -13,8 +13,8 @@ Key design choices:
     camber and ~20.9 deg tip aerodynamic pitch while keeping every station
     strictly below the 3.50 mm full-height shroud crest (max Z <= 3.42 mm).
   - Shared asymmetric one-way Snap Circuits M1 clutch-release hub (10.70 OD,
-    6.20 ID, 3 x 2.85 x 2.40 mm notches: 90 deg vertical driven lock wall +
-    0.55 x 0.70 mm 38.2 deg release/drop-on ramp on trailing +Y wall).
+    6.20 ID, 3 x 2.85 x 2.40 mm notches: 20.0 deg helical-dovetail driven lock
+    undercut on -Y wall + 0.55 x 0.70 mm 38.2 deg release/drop-on ramp on +Y).
 
 Coordinate System & Handedness (IDENTICAL to propeller_replica.py):
   - Z = 0.0 = build plate (closed hub cap, duct intake lip & blade feet flush).
@@ -219,7 +219,7 @@ def build_vortex4_flightdeck(fdm_clearance: float = FDM_CLEARANCE) -> Solid:
         body = _as_solid(body.fuse(base_blade.rotate(Axis.Z, k * (360.0 / BLADE_COUNT))))
     body = _as_solid(body.fuse(shroud))
 
-    # Boolean subtract: shared blind bore & 3 asymmetric M1 clutch-release notches LAST
+    # Boolean subtract: shared blind bore & 3 asymmetric 20 deg helical-lock M1 notches LAST
     bore_cutter, notch_cutters = _make_hub_cutters(fdm_clearance)
     body = _as_solid(body.cut(bore_cutter))
     for nc in notch_cutters:

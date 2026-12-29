@@ -136,46 +136,63 @@ def audit_overhangs_and_slices(mesh: trimesh.Trimesh) -> dict:
     assert len(p63) == 3
     assert abs(bore_id_63 - 6.20) <= 0.05
     assert abs(hub_od_63 - 10.70) <= 0.05
+    def _sample_notch_walls(polys: list[np.ndarray], ang_deg: float, r_sample: float = 4.20) -> tuple[float, float]:
+        ang = math.radians(ang_deg)
+        ca, sa = math.cos(-ang), math.sin(-ang)
+        ys_neg: list[float] = []
+        ys_pos: list[float] = []
+        for poly in polys:
+            xr = poly[:, 0] * ca - poly[:, 1] * sa
+            yr = poly[:, 0] * sa + poly[:, 1] * ca
+            for i in range(len(xr) - 1):
+                x0, x1 = float(xr[i]), float(xr[i + 1])
+                if (x0 - r_sample) * (x1 - r_sample) <= 0.0 and x1 != x0:
+                    t = (r_sample - x0) / (x1 - x0)
+                    if 0.0 <= t <= 1.0:
+                        yv = float(yr[i] + t * (yr[i + 1] - yr[i]))
+                        if -2.80 < yv < -0.50:
+                            ys_neg.append(yv)
+                        elif 0.50 < yv < 2.80:
+                            ys_pos.append(yv)
+        return (max(ys_neg) if ys_neg else float("nan"), min(ys_pos) if ys_pos else float("nan"))
+
+    tan_lock = math.tan(math.radians(20.0))
+    exp_yn_63 = -1.425 - 1.20 * tan_lock
+    exp_yp_63 = 1.425
+    exp_w_63 = exp_yp_63 - exp_yn_63
+    y_neg_63_list: list[float] = []
     for k in range(3):
         ang_deg = k * 120.0 + 12.0
-        ang = math.radians(ang_deg)
-        xr = pts63[:, 0] * math.cos(-ang) - pts63[:, 1] * math.sin(-ang)
-        yr = pts63[:, 0] * math.sin(-ang) + pts63[:, 1] * math.cos(-ang)
-        rr = np.hypot(xr, yr)
-        on_wall = (rr > 3.15) & (rr < 5.30) & (xr > 2.5) & (np.abs(yr) < 1.8)
-        y_pos = float(np.median(yr[on_wall & (yr > 0.5)]))
-        y_neg = float(np.median(yr[on_wall & (yr < -0.5)]))
+        y_neg, y_pos = _sample_notch_walls(p63, ang_deg)
+        y_neg_63_list.append(y_neg)
         w_meas = y_pos - y_neg
-        off = 0.5 * (y_pos + y_neg)
-        print(f"    Notch {k} ({ang_deg:5.1f} deg): width={w_meas:.3f} mm | center offset={off:+.3f} mm")
-        assert abs(w_meas - 2.85) <= 0.05
-        assert abs(off) <= 0.02
+        print(
+            f"    Notch {k} ({ang_deg:5.1f} deg) @ Z=6.30: y_neg={y_neg:.3f} (exp {exp_yn_63:.3f}) | "
+            f"y_pos={y_pos:+.3f} (exp {exp_yp_63:+.3f}) | width={w_meas:.3f} (exp {exp_w_63:.3f})"
+        )
+        assert abs(y_neg - exp_yn_63) <= 0.04, f"Notch {k} Z=6.30 lock wall mismatch: {y_neg:.3f}"
+        assert abs(y_pos - exp_yp_63) <= 0.04, f"Notch {k} Z=6.30 release wall mismatch: {y_pos:.3f}"
+        assert abs(w_meas - exp_w_63) <= 0.05
 
     # Asymmetric one-way M1 clutch check at Z = 7.45 mm:
-    # - Driven (-Y) wall must stay dead vertical at -1.425 mm (90.0 deg lock wall)
-    # - Trailing (+Y) wall must flare via 0.55 x 0.70 mm ramp to +1.425 + 0.55*(0.65/0.70) = +1.936 mm
-    exp_y_neg = -1.425
+    # - Driven (-Y) lock wall undercuts inward 20.0 deg from vertical -> y_neg = -1.425 - 0.05*tan(20) = -1.443 mm
+    # - Trailing (+Y) wall flares via 0.55 x 0.70 mm ramp -> y_pos = +1.425 + 0.55*(0.65/0.70) = +1.936 mm
+    exp_y_neg = -1.425 - 0.05 * tan_lock
     exp_y_pos = 1.425 + 0.55 * (0.65 / 0.70)
     p745 = [p[:, :2] for p in slice_plane(mesh, [0, 0, 7.45], [0, 0, 1])]
     assert len(p745) == 3, f"Z=7.45 mm expected 3 lug islands, got {len(p745)}"
-    pts745 = np.vstack(p745)
     for k in range(3):
         ang_deg = k * 120.0 + 12.0
-        ang = math.radians(ang_deg)
-        xr = pts745[:, 0] * math.cos(-ang) - pts745[:, 1] * math.sin(-ang)
-        yr = pts745[:, 0] * math.sin(-ang) + pts745[:, 1] * math.cos(-ang)
-        rr = np.hypot(xr, yr)
-        on_wall = (rr > 3.55) & (rr < 5.00) & (xr > 2.8) & (np.abs(yr) < 2.35)
-        y_pos = float(np.median(yr[on_wall & (yr > 0.5)]))
-        y_neg = float(np.median(yr[on_wall & (yr < -0.5)]))
+        y_neg, y_pos = _sample_notch_walls(p745, ang_deg)
         w_flare = y_pos - y_neg
-        off_flare = 0.5 * (y_pos + y_neg)
+        lock_deg = math.degrees(math.atan2(y_neg - y_neg_63_list[k], 7.45 - 6.30))
         print(
-            f"    Notch {k} clutch @ Z=7.45 mm: y_neg={y_neg:.3f} (lock, exp {exp_y_neg:.3f}) | "
-            f"y_pos={y_pos:+.3f} (ramp, exp {exp_y_pos:+.3f}) | mouth={w_flare:.3f} mm | off={off_flare:+.3f} mm"
+            f"    Notch {k} clutch @ Z=7.45 mm: y_neg={y_neg:.3f} (exp {exp_y_neg:.3f}, lock={lock_deg:.2f}°) | "
+            f"y_pos={y_pos:+.3f} (ramp, exp {exp_y_pos:+.3f}) | mouth={w_flare:.3f} mm"
         )
-        assert abs(y_neg - exp_y_neg) <= 0.03, f"Notch {k} lock wall moved: {y_neg:.3f}"
+        assert abs(y_neg - exp_y_neg) <= 0.03, f"Notch {k} lock wall mismatch: {y_neg:.3f}"
         assert abs(y_pos - exp_y_pos) <= 0.05, f"Notch {k} release ramp mismatch: {y_pos:.3f}"
+        assert abs(lock_deg - 20.0) <= 0.6, f"Notch {k} lock angle {lock_deg:.2f}° != 20.0 ± 0.6°"
         assert w_flare > 3.30
 
     radial_slices = {}
@@ -523,7 +540,7 @@ def build_showcase(
     draw.text((pad, 14), "Vortex-4 Flight Deck  —  M1 Motor-Matched 4-Blade Ducted Rotor", fill="#0c2833", font=f_title)
     draw.text(
         (pad, 52),
-        f"SCFLTKIT 3×AA (4.2 V)  ·  Asymmetric M1 Clutch Hub (90° Lock + 38° Ramp)  ·  "
+        f"SCFLTKIT 3×AA (4.2 V)  ·  20° Helical-Lock M1 Clutch (+ 38° Release Ramp)  ·  "
         f"{m_v4_asa*1e3:.2f} g vs {m_rep_asa*1e3:.2f} g ASA  ·  "
         f"M1 Climb: {gain_asa:+.0f}% ASA  |  {gain_pla:+.0f}% PLA  ·  Max 65° Ovh",
         fill="#41606e",
@@ -532,8 +549,8 @@ def build_showcase(
 
     panels = [
         (pad, header_h + pad, img_a, "A.  Side-by-Side Studio Comparison  —  3B Replica (Green) vs. Vortex-4 Flight Deck (Teal)"),
-        (pad * 2 + pw, header_h + pad, img_b, "B.  Orthographic Top (+Z)  —  4 Tapered Clark-Y Blades & Asymmetric 3-Notch M1 Hub"),
-        (pad, header_h + pad * 2 + ph + cap_h, img_c, "C.  Macro 3/4 Detail  —  Asymmetric M1 Clutch Hub, Blade Roots & 3.50 mm Ducted Tips"),
+        (pad * 2 + pw, header_h + pad, img_b, "B.  Orthographic Top (+Z)  —  4 Tapered Clark-Y Blades & 20° Lock M1 Hub"),
+        (pad, header_h + pad * 2 + ph + cap_h, img_c, "C.  Macro 3/4 Detail  —  20° Lock Undercut + 38° Ramp, Roots & 3.50 mm Duct"),
         (pad * 2 + pw, header_h + pad * 2 + ph + cap_h, img_d, "D.  Direct STL Clark-Y Airfoil Audit & Coupled Snap Circuits M1 Climb Curves"),
     ]
     for x, y, im, cap in panels:
